@@ -1,0 +1,37 @@
+name: Unpack Quota Radar
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack archive into repository root
+        run: |
+          set -eux
+          rm -rf /tmp/unpacked
+          mkdir -p /tmp/unpacked
+          unzip -q quota-radar.zip -d /tmp/unpacked
+          find /tmp/unpacked -name node_modules -type d -prune -exec rm -rf {} +
+          rm -rf /tmp/unpacked/.git /tmp/unpacked/__MACOSX
+          find /tmp/unpacked -name .DS_Store -delete
+          src=/tmp/unpacked
+          count=$(find "$src" -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -eq 1 ]; then
+            only=$(find "$src" -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ]; then src="$only"; fi
+          fi
+          rm -rf "$src/.git"
+          find "$src" -maxdepth 3 -print | sort
+          cp -a "$src"/. .
+          rm -f quota-radar.zip
+          rm -f .github/workflows/unzip.yml
+          find . -path ./.git -prune -o -name node_modules -type d -prune -exec rm -rf {} +
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Add Quota Radar source"
+          git push
